@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recordatorios de Ejercicio</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --color-background-primary: #ffffff;
+            --color-background-secondary: #f8f9fa;
+            --color-background-tertiary: #f1f3f5;
+            --color-background-info: #e6f1fb;
+            --color-background-success: #eaf3de;
+            --color-background-warning: #faeeda;
+            --color-background-danger: #fcebeb;
+            --color-text-primary: #1a1a1a;
+            --color-text-secondary: #6c757d;
+            --color-text-tertiary: #adb5bd;
+            --color-text-info: #378add;
+            --color-text-success: #639922;
+            --color-text-warning: #ba7517;
+            --color-text-danger: #e24b4a;
+            --color-border-tertiary: rgba(0,0,0,0.15);
+            --color-border-secondary: rgba(0,0,0,0.3);
+            --color-border-primary: rgba(0,0,0,0.4);
+            --color-border-info: #85b7eb;
+            --color-border-success: #97c459;
+            --color-border-warning: #ef9f27;
+            --color-border-danger: #f09595;
+            --border-radius-md: 8px;
+            --border-radius-lg: 12px;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-background-primary: #1a1a1a;
+                --color-background-secondary: #2d2d2d;
+                --color-background-tertiary: #1e1e1e;
+                --color-background-info: #0c447c;
+                --color-background-success: #27500a;
+                --color-background-warning: #633806;
+                --color-background-danger: #791f1f;
+                --color-text-primary: #f8f9fa;
+                --color-text-secondary: #adb5bd;
+                --color-text-tertiary: #6c757d;
+                --color-text-info: #85b7eb;
+                --color-text-success: #97c459;
+                --color-text-warning: #ef9f27;
+                --color-text-danger: #f09595;
+                --color-border-tertiary: rgba(255,255,255,0.15);
+                --color-border-secondary: rgba(255,255,255,0.3);
+                --color-border-primary: rgba(255,255,255,0.4);
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--color-background-tertiary);
+            color: var(--color-text-primary);
+            padding: 1.5rem;
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--color-text-secondary);
+            font-size: 14px;
+        }
+
+        .alert {
+            background: var(--color-background-warning);
+            border: 0.5px solid var(--color-border-warning);
+            border-radius: var(--border-radius-lg);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        .alert.active {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert i {
+            font-size: 24px;
+            color: var(--color-text-warning);
+        }
+
+        .alert-content h3 {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .alert-content p {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+            padding: 1rem;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 500;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-bottom: 2rem;
+        }
+
+        .day-card {
+            background: var(--color-background-primary);
+            border: 0.5px solid var(--color-border-tertiary);
+            border-radius: var(--border-radius-lg);
+            padding: 1rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .day-card:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .day-card.active-day {
+            border: 2px solid var(--color-border-info);
+        }
+
+        .day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .day-name {
+            font-weight: 500;
+            font-size: 16px;
+        }
+
+        .day-time {
+            font-size: 14px;
+            color: var(--color-text-info);
+        }
+
+        .exercises-list {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+
+        .exercise-item {
+            padding: 4px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--color-background-primary);
+            border-radius: var(--border-radius-lg);
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .close-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            color: var(--color-text-secondary);
+            font-size: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            color: var(--color-text-secondary);
+            margin-bottom: 4px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 0.5px solid var(--color-border-tertiary);
+            border-radius: var(--border-radius-md);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            font-size: 14px;
+            font-family: var(--font-sans);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--color-border-info);
+            box-shadow: 0 0 0 3px rgba(55, 138, 221, 0.1);
+        }
+
+        button {
+            padding: 8px 16px;
+            border: 0.5px solid var(--color-border-secondary);
+            border-radius: var(--border-radius-md);
+            background: transparent;
+            color: var(--color-text-primary);
+            cursor: pointer;
+            font-size: 14px;
+            font-family: var(--font-sans);
+            transition: all 0.15s;
+        }
+
+        button:hover {
+            background: var(--color-background-secondary);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.primary {
+            background: var(--color-background-info);
+            color: var(--color-text-info);
+            border-color: var(--color-border-info);
+        }
+
+        button.danger {
+            background: var(--color-background-danger);
+            color: var(--color-text-danger);
+            border-color: var(--color-border-danger);
+        }
+
+        .exercise-input-group {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .exercise-input-group input {
+            width: 100%;
+        }
+
+        .exercise-input-group button {
+            padding: 8px 12px;
+        }
+
+        .add-exercise-btn {
+            margin-top: 8px;
+        }
+
+        .current-time {
+            text-align: center;
+            font-size: 14px;
+            color: var(--color-text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .current-time .time {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--color-text-primary);
+        }
+
+        .chart-container {
+            background: var(--color-background-primary);
+            border: 0.5px solid var(--color-border-tertiary);
+            border-radius: var(--border-radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-container h2 {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            color: var(--color-text-primary);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 280px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Recordatorios de ejercicio</h1>
+            <p class="subtitle">Configura tus horarios y ejercicios semanales</p>
+        </header>
+
+        <div class="current-time">
+            <div class="time" id="currentTime">--:--</div>
+            <div id="currentDay">--</div>
+        </div>
+
+        <div class="alert" id="alert">
+            <i class="ti ti-bell" aria-hidden="true"></i>
+            <div class="alert-content">
+                <h3>¡Es hora de ejercitarte!</h3>
+                <p id="alertMessage">Tienes una sesión programada</p>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total semanal</div>
+                <div class="stat-value" id="weeklyTotal">0 min</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Días activos</div>
+                <div class="stat-value" id="activeDays">0/7</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Promedio diario</div>
+                <div class="stat-value" id="dailyAverage">0 min</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h2>Minutos de ejercicio por día</h2>
+            <div class="chart-wrapper">
+                <canvas id="exerciseChart"></canvas>
+            </div>
+        </div>
+
+        <div class="days-grid" id="daysGrid"></div>
+    </div>
+
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Editar día</h2>
+                <button class="close-btn" onclick="closeModal()">
+                    <i class="ti ti-x"></i>
+                </button>
+            </div>
+
+            <div class="form-group">
+                <label for="startTime">Hora de inicio</label>
+                <input type="time" id="startTime">
+            </div>
+
+            <div class="form-group">
+                <label>Ejercicios</label>
+                <div id="exercisesList"></div>
+                <button class="add-exercise-btn" onclick="addExerciseInput()">
+                    <i class="ti ti-plus"></i> Agregar ejercicio
+                </button>
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-top: 1.5rem;">
+                <button class="primary" onclick="saveDay()" style="flex: 1;">Guardar</button>
+                <button onclick="closeModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        let currentEditingDay = null;
+        let scheduleData = {};
+        let exerciseChart = null;
+
+        async function loadData() {
+            try {
+                const result = await window.storage.get('workout-schedule');
+                if (result && result.value) {
+                    scheduleData = JSON.parse(result.value);
+                }
+            } catch (error) {
+                console.log('No hay datos guardados, iniciando desde cero');
+                scheduleData = {};
+            }
+            renderDays();
+            updateStats();
+        }
+
+        async function saveData() {
+            try {
+                await window.storage.set('workout-schedule', JSON.stringify(scheduleData));
+            } catch (error) {
+                console.error('Error guardando datos:', error);
+            }
+        }
+
+        function renderDays() {
+            const grid = document.getElementById('daysGrid');
+            grid.innerHTML = '';
+
+            const today = new Date().getDay();
+            const todayIndex = today === 0 ? 6 : today - 1;
+
+            DAYS.forEach((day, index) => {
+                const dayData = scheduleData[day] || { time: '', exercises: [] };
+                const totalMinutes = dayData.exercises.reduce((sum, ex) => sum + (parseInt(ex.minutes) || 0), 0);
+                
+                const card = document.createElement('div');
+                card.className = 'day-card';
+                if (index === todayIndex) {
+                    card.classList.add('active-day');
+                }
+                card.onclick = () => openEditModal(day);
+
+                let exercisesList = '';
+                if (dayData.exercises.length > 0) {
+                    exercisesList = dayData.exercises.map(ex => 
+                        `<div class="exercise-item">
+                            <span>${ex.name}</span>
+                            <span>${ex.minutes} min</span>
+                        </div>`
+                    ).join('');
+                } else {
+                    exercisesList = '<div style="padding: 4px 0; color: var(--color-text-tertiary);">Sin ejercicios</div>';
+                }
+
+                card.innerHTML = `
+                    <div class="day-header">
+                        <div class="day-name">${day}</div>
+                        ${dayData.time ? `<div class="day-time">${dayData.time}</div>` : ''}
+                    </div>
+                    <div class="exercises-list">
+                        ${exercisesList}
+                    </div>
+                    ${totalMinutes > 0 ? `<div style="margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--color-text-info);">Total: ${totalMinutes} min (${Math.round(totalMinutes / 60 * 10) / 10} hrs)</div>` : ''}
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function openEditModal(day) {
+            currentEditingDay = day;
+            document.getElementById('modalTitle').textContent = day;
+            
+            const dayData = scheduleData[day] || { time: '', exercises: [] };
+            document.getElementById('startTime').value = dayData.time || '';
+            
+            renderExerciseInputs(dayData.exercises);
+            document.getElementById('editModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('show');
+            currentEditingDay = null;
+        }
+
+        function renderExerciseInputs(exercises) {
+            const container = document.getElementById('exercisesList');
+            container.innerHTML = '';
+
+            if (exercises.length === 0) {
+                addExerciseInput();
+            } else {
+                exercises.forEach((ex, index) => {
+                    const group = document.createElement('div');
+                    group.className = 'exercise-input-group';
+                    group.innerHTML = `
+                        <input type="text" placeholder="Nombre del ejercicio" value="${ex.name}" data-index="${index}" data-field="name">
+                        <input type="number" placeholder="Min" value="${ex.minutes}" data-index="${index}" data-field="minutes" style="width: 80px;">
+                        <button class="danger" onclick="removeExercise(${index})">
+                            <i class="ti ti-trash"></i>
+                        </button>
+                    `;
+                    container.appendChild(group);
+                });
+            }
+        }
+
+        function addExerciseInput() {
+            const container = document.getElementById('exercisesList');
+            const currentCount = container.children.length;
+            
+            const group = document.createElement('div');
+            group.className = 'exercise-input-group';
+            group.innerHTML = `
+                <input type="text" placeholder="Nombre del ejercicio" data-index="${currentCount}" data-field="name">
+                <input type="number" placeholder="Min" data-index="${currentCount}" data-field="minutes" style="width: 80px;">
+                <button class="danger" onclick="removeExercise(${currentCount})">
+                    <i class="ti ti-trash"></i>
+                </button>
+            `;
+            container.appendChild(group);
+        }
+
+        function removeExercise(index) {
+            const dayData = scheduleData[currentEditingDay] || { time: '', exercises: [] };
+            dayData.exercises.splice(index, 1);
+            renderExerciseInputs(dayData.exercises);
+        }
+
+        function saveDay() {
+            const time = document.getElementById('startTime').value;
+            const exerciseInputs = document.getElementById('exercisesList').querySelectorAll('.exercise-input-group');
+            
+            const exercises = [];
+            exerciseInputs.forEach(group => {
+                const nameInput = group.querySelector('[data-field="name"]');
+                const minutesInput = group.querySelector('[data-field="minutes"]');
+                
+                if (nameInput.value.trim() && minutesInput.value) {
+                    exercises.push({
+                        name: nameInput.value.trim(),
+                        minutes: parseInt(minutesInput.value) || 0
+                    });
+                }
+            });
+
+            scheduleData[currentEditingDay] = { time, exercises };
+            saveData();
+            renderDays();
+            updateStats();
+            closeModal();
+        }
+
+        function updateStats() {
+            let totalMinutes = 0;
+            let activeDaysCount = 0;
+
+            DAYS.forEach(day => {
+                const dayData = scheduleData[day];
+                if (dayData && dayData.exercises.length > 0) {
+                    activeDaysCount++;
+                    totalMinutes += dayData.exercises.reduce((sum, ex) => sum + (parseInt(ex.minutes) || 0), 0);
+                }
+            });
+
+            const hours = Math.round(totalMinutes / 60 * 10) / 10;
+            document.getElementById('weeklyTotal').textContent = `${totalMinutes} min (${hours} hrs)`;
+            document.getElementById('activeDays').textContent = `${activeDaysCount}/7`;
+            
+            const average = activeDaysCount > 0 ? Math.round(totalMinutes / activeDaysCount) : 0;
+            document.getElementById('dailyAverage').textContent = `${average} min`;
+            
+            updateChart();
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('exerciseChart');
+            if (!ctx) return;
+
+            const minutesPerDay = DAYS.map(day => {
+                const dayData = scheduleData[day];
+                if (dayData && dayData.exercises.length > 0) {
+                    return dayData.exercises.reduce((sum, ex) => sum + (parseInt(ex.minutes) || 0), 0);
+                }
+                return 0;
+            });
+
+            const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const textColor = isDarkMode ? '#f8f9fa' : '#1a1a1a';
+            const gridColor = isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+            const barColor = isDarkMode ? '#85b7eb' : '#378add';
+
+            if (exerciseChart) {
+                exerciseChart.data.datasets[0].data = minutesPerDay;
+                exerciseChart.data.datasets[0].backgroundColor = barColor;
+                exerciseChart.options.scales.x.ticks.color = textColor;
+                exerciseChart.options.scales.y.ticks.color = textColor;
+                exerciseChart.options.scales.x.grid.color = gridColor;
+                exerciseChart.options.scales.y.grid.color = gridColor;
+                exerciseChart.update();
+            } else {
+                exerciseChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+                        datasets: [{
+                            label: 'Minutos',
+                            data: minutesPerDay,
+                            backgroundColor: barColor,
+                            borderRadius: 6,
+                            borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: isDarkMode ? '#2d2d2d' : '#ffffff',
+                                titleColor: textColor,
+                                bodyColor: textColor,
+                                borderColor: isDarkMode ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)',
+                                borderWidth: 1,
+                                padding: 12,
+                                displayColors: false,
+                                callbacks: {
+                                    label: function(context) {
+                                        const minutes = context.parsed.y;
+                                        const hours = Math.round(minutes / 60 * 10) / 10;
+                                        return `${minutes} min (${hours} hrs)`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: textColor,
+                                    font: {
+                                        size: 12
+                                    }
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: gridColor,
+                                    drawBorder: false
+                                },
+                                ticks: {
+                                    color: textColor,
+                                    font: {
+                                        size: 12
+                                    },
+                                    callback: function(value) {
+                                        return value + ' min';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            
+            document.getElementById('currentTime').textContent = `${hours}:${minutes}`;
+            
+            const dayIndex = now.getDay() === 0 ? 6 : now.getDay() - 1;
+            document.getElementById('currentDay').textContent = DAYS[dayIndex];
+
+            checkReminders(hours, minutes, dayIndex);
+        }
+
+        function checkReminders(currentHours, currentMinutes, dayIndex) {
+            const currentDay = DAYS[dayIndex];
+            const dayData = scheduleData[currentDay];
+            
+            const alert = document.getElementById('alert');
+            
+            if (dayData && dayData.time && dayData.exercises.length > 0) {
+                const [scheduleHours, scheduleMinutes] = dayData.time.split(':');
+                
+                if (currentHours === scheduleHours && currentMinutes === scheduleMinutes) {
+                    const exerciseNames = dayData.exercises.map(ex => ex.name).join(', ');
+                    document.getElementById('alertMessage').textContent = `${currentDay}: ${exerciseNames}`;
+                    alert.classList.add('active');
+                } else {
+                    alert.classList.remove('active');
+                }
+            } else {
+                alert.classList.remove('active');
+            }
+        }
+
+        loadData();
+        updateClock();
+        setInterval(updateClock, 60000);
+
+        // Actualizar gráfico cuando cambie el modo oscuro
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            updateChart();
+        });
+    </script>
+</body>
+</html>
